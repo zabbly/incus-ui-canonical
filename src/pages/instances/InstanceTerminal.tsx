@@ -38,6 +38,7 @@ import {
   createWindowsLineState,
   getDefaultPayload,
   translateWindowsInput,
+  withShellEnvironment,
 } from "util/instanceTerminal";
 import { isWindowsInstance } from "util/instances";
 import StartInstanceBtn from "./actions/StartInstanceBtn";
@@ -110,7 +111,7 @@ const InstanceTerminal: FC<Props> = ({ instance, refreshInstance }) => {
     const result = await connectInstanceExec(
       name,
       project,
-      payload,
+      interactive ? withShellEnvironment(payload) : payload,
       interactive,
     ).catch((e) => {
       setLoading(false);

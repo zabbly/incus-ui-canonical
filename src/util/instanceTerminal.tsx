@@ -103,6 +103,45 @@ const createDefaultPayload = (instance: LxdInstance) => {
   };
 };
 
+const KNOWN_SHELLS = [
+  "bash",
+  "sh",
+  "zsh",
+  "fish",
+  "dash",
+  "ash",
+  "ksh",
+  "tcsh",
+  "csh",
+];
+
+const getShellPath = (command: string): string | null => {
+  const executable = command.trim().split(" ")[0];
+  const name = executable.split("/").pop() ?? "";
+  if (!KNOWN_SHELLS.includes(name)) {
+    return null;
+  }
+  return executable.startsWith("/") ? executable : `/bin/${name}`;
+};
+
+export const withShellEnvironment = (
+  payload: TerminalConnectPayload,
+): TerminalConnectPayload => {
+  if (payload.environment.some((variable) => variable.key === "SHELL")) {
+    return payload;
+  }
+
+  const shellPath = getShellPath(payload.command);
+  if (!shellPath) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    environment: [...payload.environment, { key: "SHELL", value: shellPath }],
+  };
+};
+
 export const getDefaultPayload = (instance: LxdInstance) => {
   const userPayload = instance.config[UI_TERMINAL_DEFAULT_PAYLOAD];
   if (userPayload) {
