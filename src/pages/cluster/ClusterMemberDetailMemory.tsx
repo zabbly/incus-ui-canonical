@@ -12,7 +12,7 @@ interface Props {
 }
 
 const ClusterMemberDetailMemory: FC<Props> = ({ resources, state, member }) => {
-  const totalSwap = state?.sysinfo.free_swap ?? 0;
+  const totalSwap = state?.sysinfo.total_swap ?? 0;
   const freeSwap = state?.sysinfo.free_swap ?? 0;
 
   return (
@@ -52,7 +52,9 @@ const ClusterMemberDetailMemory: FC<Props> = ({ resources, state, member }) => {
               <th className="u-text--muted">Swap</th>
               <td>
                 <Meter
-                  percentage={(100 / totalSwap) * (totalSwap - freeSwap)}
+                  percentage={
+                    totalSwap ? (100 / totalSwap) * (totalSwap - freeSwap) : 0
+                  }
                   text={
                     humanFileSize(totalSwap - freeSwap) +
                     " of " +
