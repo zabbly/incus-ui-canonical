@@ -1,4 +1,8 @@
-import { useQuery, type RefetchOptions } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type RefetchOptions,
+} from "@tanstack/react-query";
 import { fetchOperations } from "api/operations";
 import {
   useState,
@@ -88,6 +92,7 @@ const OperationsProvider: FC<Props> = ({ children }) => {
     enabled: isAuthenticated,
   });
 
+  const queryClient = useQueryClient();
   const refetchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -99,18 +104,23 @@ const OperationsProvider: FC<Props> = ({ children }) => {
     };
   }, []);
 
-  const debouncedRefetch = (options?: RefetchOptions) => {
+  const throttledRefetch = (options?: RefetchOptions) => {
     if (!isAuthenticated) {
       return;
     }
 
-    const delay = 2_000;
     if (refetchTimerRef.current) {
-      clearTimeout(refetchTimerRef.current);
+      return;
     }
 
+    const delay = 2_000;
     refetchTimerRef.current = setTimeout(() => {
+      refetchTimerRef.current = null;
       void refetch(options);
+      // Operations page uses its own query, events don't otherwise reach it
+      void queryClient.invalidateQueries({
+        queryKey: [queryKeys.operations, "with-children"],
+      });
     }, delay);
   };
 
@@ -125,7 +135,7 @@ const OperationsProvider: FC<Props> = ({ children }) => {
     error,
     isLoading,
     isFetching,
-    refetchOperations: debouncedRefetch,
+    refetchOperations: throttledRefetch,
     operationProgress,
     updateOperationProgress,
     clearOperationProgress,
