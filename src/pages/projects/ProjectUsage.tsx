@@ -33,7 +33,8 @@ const ProjectUsage: FC = () => {
   }
 
   const usageValue = (resource: string, val: number): string => {
-    if (["disk", "memory"].includes(resource)) {
+    // Per-pool disk limits come back as "disk.<pool>"
+    if (["disk", "memory"].includes(resource) || resource.startsWith("disk.")) {
       return humanFileSize(val);
     }
 
@@ -58,7 +59,7 @@ const ProjectUsage: FC = () => {
           "aria-label": "Resource",
         },
         {
-          content: v.limit >= 0 ? v.limit : "UNLIMITED",
+          content: v.limit >= 0 ? usageValue(k, v.limit) : "UNLIMITED",
           role: "cell",
           "aria-label": "Limit",
         },

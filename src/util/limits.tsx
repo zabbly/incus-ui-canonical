@@ -76,7 +76,8 @@ const getUnitExponent = (unit: BYTES_UNITS): number => {
 export const limitToBytes = (limit?: string): number => {
   const value = parseMemoryLimit(limit);
   if (value?.value && value.unit !== "%") {
-    return value.value * getUnitExponent(value.unit);
+    // Incus treats a bare number as bytes
+    return value.value * (value.unit ? getUnitExponent(value.unit) : 1);
   } else {
     return 0;
   }

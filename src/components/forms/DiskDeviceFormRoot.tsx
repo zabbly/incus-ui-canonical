@@ -25,6 +25,11 @@ import { isDeviceModified } from "util/formChangeCount";
 import StoragePoolSizeAvailable from "./StoragePoolSizeAvailable";
 import { getInstanceClusterMember } from "util/instances";
 import DsIcon from "components/DsIcon";
+import { humanFileSize } from "util/helpers";
+
+// Size may be stored as bare bytes; anything with a unit is shown as written
+const formatDiskSize = (size?: string): string | undefined =>
+  size && /^\d+$/.test(size.trim()) ? humanFileSize(Number(size)) : size;
 
 interface Props {
   formik: InstanceAndProfileFormikProps;
@@ -211,12 +216,13 @@ const DiskDeviceFormRoot: FC<Props> = ({
             id: "limits_disk",
             className: "override-with-form has-margin-left",
             inheritValue:
-              inheritValue?.size ?? (inheritValue ? defaultSize : ""),
+              formatDiskSize(inheritValue?.size) ??
+              (inheritValue ? defaultSize : ""),
             readOnly: readOnly,
             disabledReason: formik.values.editRestriction,
             overrideValue: hasRootStorage && (
               <>
-                {formRootDevice?.size ?? "unlimited"}
+                {formatDiskSize(formRootDevice?.size) ?? "unlimited"}
                 <Button
                   onClick={() => {
                     ensureEditMode(formik);
