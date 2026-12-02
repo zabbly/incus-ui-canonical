@@ -72,8 +72,12 @@ const ClusterMemberDetailMemory: FC<Props> = ({ resources, state, member }) => {
         <tr>
           <th className="u-text--muted">Hugepages</th>
           <td>
-            <div>Used: {resources?.memory.hugepages_used}</div>
-            <div>Total: {resources?.memory.hugepages_total}</div>
+            <div>
+              Used: {humanFileSize(resources?.memory.hugepages_used ?? 0)}
+            </div>
+            <div>
+              Total: {humanFileSize(resources?.memory.hugepages_total ?? 0)}
+            </div>
             <div>
               Size: {humanFileSize(resources?.memory.hugepages_size ?? 0)}
             </div>
