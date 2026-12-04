@@ -43,8 +43,9 @@ export const getClusterLeader = (
 
 export const getClusterMemberStatusCounts = (
   members: LxdClusterMember[],
-): Record<LxdClusterMemberStatus, number> => {
-  const counts: Record<LxdClusterMemberStatus, number> = {
+): Partial<Record<LxdClusterMemberStatus, number>> => {
+  // Transitional statuses are only listed while a member is in them.
+  const counts: Partial<Record<LxdClusterMemberStatus, number>> = {
     Online: 0,
     Evacuated: 0,
     Offline: 0,
@@ -52,7 +53,7 @@ export const getClusterMemberStatusCounts = (
   };
 
   members.forEach((member) => {
-    counts[member.status] += 1;
+    counts[member.status] = (counts[member.status] ?? 0) + 1;
   });
 
   return counts;
@@ -64,6 +65,8 @@ export const getClusterMemberStatusIconName = (
   return (
     {
       Evacuated: "status-queued-small",
+      Evacuating: "status-in-progress-small",
+      Restoring: "status-in-progress-small",
       Online: "status-succeeded-small",
       Offline: "status-failed-small",
       Blocked: "status-waiting-small",

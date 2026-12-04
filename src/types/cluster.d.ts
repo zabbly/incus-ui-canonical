@@ -2,6 +2,8 @@ export type LxdClusterMemberAction = "evacuate" | "restore";
 
 export type LxdClusterMemberStatus =
   | "Evacuated"
+  | "Evacuating"
+  | "Restoring"
   | "Online"
   | "Offline"
   | "Blocked";

@@ -75,6 +75,24 @@ describe("getClusterMemberStatusCounts", () => {
     ]);
   });
 
+  it("includes transitional statuses only when present", () => {
+    const members = [
+      createMember({ status: "Online" }),
+      createMember({ status: "Evacuating" }),
+      createMember({ status: "Evacuating" }),
+      createMember({ status: "Restoring" }),
+    ];
+
+    expect(getClusterMemberStatusCounts(members)).toEqual({
+      Online: 1,
+      Evacuated: 0,
+      Offline: 0,
+      Blocked: 0,
+      Evacuating: 2,
+      Restoring: 1,
+    });
+  });
+
   it("returns zero counts for an empty list", () => {
     expect(getClusterMemberStatusCounts([])).toEqual({
       Online: 0,
@@ -88,6 +106,8 @@ describe("getClusterMemberStatusCounts", () => {
 describe("getClusterMemberStatusIconName", () => {
   it.each([
     ["Evacuated", "status-queued-small"],
+    ["Evacuating", "status-in-progress-small"],
+    ["Restoring", "status-in-progress-small"],
     ["Online", "status-succeeded-small"],
     ["Offline", "status-failed-small"],
     ["Blocked", "status-waiting-small"],
