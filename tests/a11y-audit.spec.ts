@@ -147,9 +147,7 @@ test.describe("instances", () => {
     await visitInstance(page, instance);
     await page.getByRole("button", { name: "Migrate" }).click();
 
-    await page
-      .getByRole("button", { name: "Move instance root storage" })
-      .click();
+    await page.getByRole("button", { name: "Move instance storage" }).click();
     await runA11yAuditForModal(page, testInfo);
   });
 
@@ -160,9 +158,7 @@ test.describe("instances", () => {
     await visitInstance(page, instance);
     await page.getByRole("button", { name: "Migrate" }).click();
 
-    await page
-      .getByRole("button", { name: "Move instance root storage" })
-      .click();
+    await page.getByRole("button", { name: "Move instance storage" }).click();
 
     await page
       .getByRole("row")

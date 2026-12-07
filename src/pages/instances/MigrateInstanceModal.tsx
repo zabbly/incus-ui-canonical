@@ -138,7 +138,7 @@ const MigrateInstanceModal: FC<Props> = ({ close, instance }) => {
           )}
           <FormLink
             icon="storage-pool"
-            title="Move instance root storage to a different pool"
+            title="Move instance storage to a different pool"
             onClick={() => {
               setType("root storage pool");
             }}
