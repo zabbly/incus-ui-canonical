@@ -64,7 +64,7 @@ export const useInstanceMigration = ({
             instanceName={instance.name}
             projectName={instance.project}
           />{" "}
-          root storage successfully moved to pool{" "}
+          storage successfully moved to pool{" "}
           <StoragePoolRichChip
             poolName={target}
             projectName={instance.project}
@@ -104,7 +104,7 @@ export const useInstanceMigration = ({
     }
 
     if (type === "root storage pool") {
-      failureMessage = `Root storage move failed for instance ${instance.name}`;
+      failureMessage = `Storage move failed for instance ${instance.name}`;
     }
 
     if (type === "project") {
@@ -168,7 +168,10 @@ export const useInstanceMigration = ({
         );
         toastNotify.info(
           <>
-            {capitalizeFirstLetter(type)} migration started for{" "}
+            {capitalizeFirstLetter(
+              type === "root storage pool" ? "storage pool" : type,
+            )}{" "}
+            migration started for{" "}
             <InstanceRichChip
               instanceName={instance.name}
               projectName={instance.project}

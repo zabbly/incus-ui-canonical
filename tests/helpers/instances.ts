@@ -240,9 +240,7 @@ export const migrateInstanceRootStorage = async (
 ) => {
   await visitInstance(page, instance);
   await page.getByRole("button", { name: "Migrate" }).click();
-  await page
-    .getByRole("button", { name: "Move instance root storage" })
-    .click();
+  await page.getByRole("button", { name: "Move instance storage" }).click();
   await page
     .getByRole("row")
     .filter({ hasText: pool })
@@ -254,7 +252,7 @@ export const migrateInstanceRootStorage = async (
     .click();
   await dismissNotification(
     page,
-    `Instance ${instance} root storage successfully moved to pool ${pool}.`,
+    `Instance ${instance} storage successfully moved to pool ${pool}.`,
   );
 };
 

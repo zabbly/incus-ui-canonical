@@ -118,9 +118,7 @@ test("instances", async ({ page }) => {
     clip: getClipPosition(390, 250, 1040, 550),
   });
 
-  await page
-    .getByText("Move instance root storage to a different pool")
-    .click();
+  await page.getByText("Move instance storage to a different pool").click();
   await page.waitForTimeout(1000);
   await page.screenshot({
     path: "tests/screenshots/doc/images/instances/move_instance_modal_2.png",
