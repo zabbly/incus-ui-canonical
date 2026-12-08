@@ -12,7 +12,7 @@ interface Props {
 const Logo: FC<Props> = ({ light }) => {
   const { projectName } = useCurrentProject();
 
-  const src = `${ROOT_PATH}/ui/assets/img/incus-logo.svg`;
+  const src = `${ROOT_PATH}/ui/assets/img/incus-logo.png`;
   const heading = "Incus UI";
 
   return (
