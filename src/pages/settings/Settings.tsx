@@ -1,18 +1,28 @@
-import { useEffect, useState, type FC } from "react";
+import { useEffect, useState, type FC, type FormEvent } from "react";
 import {
+  ActionButton,
+  Button,
   MainTable,
   Notification,
   Row,
   ScrollableTable,
   SearchBox,
+  Switch,
   useNotify,
+  usePortal,
   Spinner,
   CustomLayout,
   useToastNotification,
 } from "@canonical/react-components";
 import NotificationRow from "components/NotificationRow";
 import SettingsExplanationTooltip from "pages/settings/SettingsExplanationTooltip";
-import { updateSettings } from "api/server";
+import { fetchSettings, updateSettings } from "api/server";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "util/queryKeys";
+import YamlForm from "components/forms/YamlForm";
+import FormFooterLayout from "components/forms/FormFooterLayout";
+import YamlConfirmation from "components/forms/YamlConfirmation";
+import { getSettingsChanges, settingsToYaml } from "util/settingsYaml";
 import { toConfigFields } from "util/config";
 import PageHeader from "components/PageHeader";
 import { useConfigOptions } from "context/useConfigOptions";
@@ -32,7 +42,7 @@ import {
 } from "pages/settings/SettingsRow";
 import ResourceLabel from "components/ResourceLabel";
 import type { MainTableRow } from "@canonical/react-components/dist/components/MainTable/MainTable";
-import type { ConfigField } from "types/config";
+import type { ConfigField, LxdConfigPair } from "types/config";
 import { useSearchParams } from "react-router-dom";
 
 const Settings: FC = () => {
@@ -40,9 +50,16 @@ const Settings: FC = () => {
   const [query, setQuery] = useState(searchParams.get("query") ?? "");
 
   const [userSettings, setUserSettings] = useState<UserSetting[]>([]);
+  const [isYaml, setYaml] = useState(false);
+  const [yaml, setYamlText] = useState<string | undefined>(undefined);
+  const [yamlBase, setYamlBase] = useState<LxdConfigPair | undefined>();
+  const [yamlVersion, setYamlVersion] = useState(0);
+  const [isSaving, setSaving] = useState(false);
 
   const notify = useNotify();
   const toastNotify = useToastNotification();
+  const queryClient = useQueryClient();
+  const { openPortal, closePortal, isOpen, Portal } = usePortal();
 
   const { settings, isSettingsLoading, settingsError } = useSupportedFeatures();
 
@@ -88,6 +105,77 @@ const Settings: FC = () => {
       })
       .catch((e) => {
         notify.failure(`Setting delete failed`, e, settingLabel);
+      });
+  };
+
+  const resetYaml = () => {
+    setYamlText(undefined);
+    setYamlBase(undefined);
+    setYamlVersion((old) => old + 1);
+  };
+
+  // Keep the config the edit started from to only save what the user changed.
+  const editYaml = (text: string) => {
+    if (yaml === undefined) {
+      setYamlBase(settings?.config ?? {});
+    }
+
+    setYamlText(text);
+  };
+
+  const toggleYaml = () => {
+    if (!isYaml) {
+      void queryClient.invalidateQueries({ queryKey: [queryKeys.settings] });
+    }
+
+    closePortal();
+    notify.clear();
+    resetYaml();
+    setYaml(!isYaml);
+  };
+
+  const handleYamlSwitch = (e: FormEvent<HTMLInputElement>) => {
+    if (yaml !== undefined) {
+      openPortal(e);
+      return;
+    }
+
+    toggleYaml();
+  };
+
+  const saveYaml = () => {
+    let changes;
+    try {
+      changes = getSettingsChanges(
+        yamlBase ?? settings?.config ?? {},
+        yaml ?? "",
+      );
+    } catch (e) {
+      notify.failure("Invalid YAML", e);
+      return;
+    }
+
+    if (Object.keys(changes).length === 0) {
+      resetYaml();
+      return;
+    }
+
+    setSaving(true);
+    updateSettings(changes)
+      .then(async () => {
+        const updated = await fetchSettings();
+        setUserSettings(getUserSettings(updated.config ?? {}));
+        queryClient.setQueryData([queryKeys.settings], updated);
+        void queryClient.invalidateQueries({ queryKey: [queryKeys.settings] });
+        notify.clear();
+        resetYaml();
+        toastNotify.success(<>Settings updated.</>);
+      })
+      .catch((e) => {
+        notify.failure("Settings update failed", e);
+      })
+      .finally(() => {
+        setSaving(false);
       });
   };
 
@@ -179,19 +267,31 @@ const Settings: FC = () => {
                   Settings
                 </SettingsExplanationTooltip>
               </PageHeader.Title>
-              <PageHeader.Search>
-                <SearchBox
-                  name="search-setting"
-                  type="text"
-                  className="u-no-margin--bottom"
-                  onChange={(value) => {
-                    setQuery(value);
-                  }}
-                  placeholder="Search"
-                  value={query}
-                />
-              </PageHeader.Search>
+              {!isYaml && (
+                <PageHeader.Search>
+                  <SearchBox
+                    name="search-setting"
+                    type="text"
+                    className="u-no-margin--bottom"
+                    onChange={(value) => {
+                      setQuery(value);
+                    }}
+                    placeholder="Search"
+                    value={query}
+                  />
+                </PageHeader.Search>
+              )}
             </PageHeader.Left>
+            {canEditServerConfiguration() && (
+              <PageHeader.BaseActions>
+                <Switch
+                  label="YAML Configuration"
+                  checked={isYaml}
+                  onChange={handleYamlSwitch}
+                  disabled={isSaving}
+                />
+              </PageHeader.BaseActions>
+            )}
           </PageHeader>
         }
         contentClassName="settings"
@@ -207,7 +307,41 @@ const Settings: FC = () => {
               You do not have permission to view or edit server settings
             </Notification>
           )}
-          {canEditServerConfiguration() && (
+          {canEditServerConfiguration() && isYaml && (
+            <>
+              <YamlForm
+                key={`yaml-form-${yamlVersion}`}
+                yaml={yaml ?? settingsToYaml(settings?.config ?? {})}
+                setYaml={editYaml}
+              />
+              {isOpen && (
+                <Portal>
+                  <YamlConfirmation
+                    onConfirm={toggleYaml}
+                    close={closePortal}
+                  />
+                </Portal>
+              )}
+              <FormFooterLayout>
+                <Button
+                  appearance="base"
+                  disabled={yaml === undefined || isSaving}
+                  onClick={resetYaml}
+                >
+                  Cancel
+                </Button>
+                <ActionButton
+                  appearance="positive"
+                  loading={isSaving}
+                  disabled={yaml === undefined || isSaving}
+                  onClick={saveYaml}
+                >
+                  Save changes
+                </ActionButton>
+              </FormFooterLayout>
+            </>
+          )}
+          {canEditServerConfiguration() && !isYaml && (
             <ScrollableTable
               dependencies={[notify.notification, rows]}
               tableId="settings-table"
